@@ -110,7 +110,6 @@ let
   };
 
   # TERM=dumb hides progress bars.
-  # compute-composefs-digest needs /var/tmp which does not exist in the sandbox.
   # --insecure is required as the build directory's filesystem may lack fs-verity.
   cfs = ''
     export TERM=dumb
@@ -198,7 +197,7 @@ in
       default = { };
       description = ''
         Configuration for `bootc-root-setup.service`.
-        See {manpage}`bootc-setup-root-conf.toml(5)`.
+        See {manpage}`bootc-setup-root-conf(5)`.
       '';
     };
   };

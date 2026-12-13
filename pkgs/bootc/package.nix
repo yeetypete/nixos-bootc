@@ -6,7 +6,6 @@
   makeWrapper,
   dosfstools,
   e2fsprogs,
-  podman,
   skopeo,
   systemd,
   util-linux,
@@ -15,17 +14,17 @@
 
 bootc.overrideAttrs (
   finalAttrs: previousAttrs: {
-    version = "1.17.5";
+    version = "1.17.6";
 
     src = fetchFromGitHub {
       owner = "bootc-dev";
       repo = "bootc";
       tag = "v${finalAttrs.version}";
-      hash = "sha256-m69PIJazvUHPbkCX59XCJw9OouyBiV0xSus1xqeAEVk=";
+      hash = "sha256-ZoYJfrXAdesiofJtiRMDHcKZdvOIYAmXXX9O16KOjOA=";
     };
     cargoDeps = rustPlatform.fetchCargoVendor {
       inherit (finalAttrs) src;
-      hash = "sha256-sQiWVw2ZbNP7WS1OrQxNwsbyJOajKw+aNlrcITSMECY=";
+      hash = "sha256-VgE2klRE0VfCEryKlHa6Zhu3Bnswa47QMwuN1GmuwgQ=";
     };
     # nixpkgs' patch for 1.6.0 is already in this version.
     patches = [ ];
@@ -38,7 +37,6 @@ bootc.overrideAttrs (
     ];
     # The tests build the default features, which need SELinux.
     doCheck = false;
-    doInstallCheck = false;
 
     outputs = [
       "out"
@@ -65,7 +63,6 @@ bootc.overrideAttrs (
         lib.makeBinPath [
           dosfstools
           e2fsprogs
-          podman
           skopeo
           systemd
           util-linux
