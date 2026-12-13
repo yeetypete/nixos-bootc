@@ -228,8 +228,9 @@ to be configured to do this, for example:
   boot.kernelParams = [ "systemd.machine_id=firmware" ];
   ```
 
-- User passwords. [userborn](https://github.com/nikstur/userborn) should be
-  used to keep password files in `/var`:
+- Users, groups and passwords changed at runtime.
+  [userborn](https://github.com/nikstur/userborn) can persist this state in
+  `/var`:
 
   ```nix
   services.userborn = {
