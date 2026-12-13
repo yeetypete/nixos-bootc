@@ -74,7 +74,7 @@ let
     config = imageConfig;
     # Directories and files bootc, bootctl expect in the image at fixed paths.
     extraCommands = ''
-      mkdir -p usr/lib/composefs usr/lib/bootc/install boot sysroot etc var tmp
+      mkdir -p usr/lib/composefs usr/lib/bootc/install boot sysroot etc var tmp dev proc sys run
       chmod 1777 tmp
       # bootctl --root and bootc read these from the image.
       cp ${config.environment.etc."os-release".source} usr/lib/os-release
@@ -110,6 +110,9 @@ let
   };
 
   # TERM=dumb hides progress bars.
+  # The public `bootc container compute-composefs-digest` command requires
+  # /var/tmp and a root-owned unpacked image, which the Nix sandbox lacks.
+  # `bootc internals cfs` is used instead.
   # --insecure is required as the build directory's filesystem may lack fs-verity.
   cfs = ''
     export TERM=dumb
