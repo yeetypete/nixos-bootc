@@ -191,7 +191,7 @@ in
       default = { };
       description = ''
         Configuration for `bootc install`, shipped in the image. Only read when
-        bootc runs from the image. See {manpage}`bootc-install-config.toml(5)`.
+        bootc runs from the image. See {manpage}`bootc-install-config(5)`.
       '';
     };
 
