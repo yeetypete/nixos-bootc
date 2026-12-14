@@ -46,42 +46,47 @@
         }
       );
 
-      apps = forAllSystems (system: {
-        vm = {
-          type = "app";
-          program =
-            lib.getExe
-              (nixpkgs.legacyPackages.${system}.testers.runNixOSTest ./nixos/tests/bootc/test-shell.nix).driver;
-          meta.description = "Boot the example system with Secure Boot and open a root shell";
-        };
+      apps = forAllSystems (
+        system:
+        let
+          vms = {
+            vm = {
+              type = "app";
+              program = lib.getExe self.packages.${system}.start-vm;
+              meta.description = "Start vm 'shell'.";
+            };
+          };
 
-        dive =
-          let
-            pkgs = nixpkgs.legacyPackages.${system};
-            image = self.checks.${system}.image;
-            # dive cannot read an OCI image layout, only a Docker archive.
-            archive =
-              pkgs.runCommand "${image.name}-docker-archive.tar"
-                {
-                  nativeBuildInputs = [ pkgs.skopeo ];
-                }
-                ''
-                  HOME=$TMPDIR skopeo --insecure-policy --tmpdir $TMPDIR copy \
-                    oci:${image}:latest docker-archive:$out:nixos:latest
-                '';
-          in
-          {
-            type = "app";
-            program = lib.getExe (
-              pkgs.writeShellApplication {
+          dive =
+            let
+              pkgs = nixpkgs.legacyPackages.${system};
+              image = self.checks.${system}.image;
+              # Dive cannot read an OCI image layout, only a Docker archive.
+              archive =
+                pkgs.runCommand "${image.name}-docker-archive.tar"
+                  {
+                    nativeBuildInputs = [ pkgs.skopeo ];
+                  }
+                  ''
+                    HOME=$TMPDIR skopeo --insecure-policy --tmpdir $TMPDIR copy \
+                      oci:${image}:latest docker-archive:$out:nixos:latest
+                  '';
+              runDive = pkgs.writeShellApplication {
                 name = "dive-image";
                 runtimeInputs = [ pkgs.dive ];
                 text = ''exec dive --source docker-archive ${archive} "$@"'';
-              }
-            );
-            meta.description = "Inspect the example composefs image with dive";
-          };
-      });
+              };
+            in
+            {
+              dive = {
+                type = "app";
+                program = lib.getExe runDive;
+                meta.description = "Inspect the example composefs image with dive";
+              };
+            };
+        in
+        vms // dive
+      );
 
       formatter = forAllSystems (system: treefmt nixpkgs.legacyPackages.${system});
 
@@ -98,6 +103,18 @@
           vm-test-secure-boot = runNixOSTest ./nixos/tests/bootc/test-secure-boot.nix;
 
           image = self.checks.${system}.vm-test.nodes.machine.system.build.bootcImage;
+        }
+      );
+
+      devShells = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          default = pkgs.mkShell {
+            packages = [ pkgs.just ];
+          };
         }
       );
     };
