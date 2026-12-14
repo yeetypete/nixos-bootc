@@ -13,6 +13,7 @@ runCommand "secure-boot-test-keys"
       systemd
     ];
   }
+  # Bash
   ''
     mkdir -p $out/auto
     cd $out

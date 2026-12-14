@@ -51,9 +51,10 @@
           type = "app";
           program =
             lib.getExe
-              (nixpkgs.legacyPackages.${system}.testers.runNixOSTest ./nixos/tests/bootc/shell.nix).driver;
+              (nixpkgs.legacyPackages.${system}.testers.runNixOSTest ./nixos/tests/bootc/test-shell.nix).driver;
           meta.description = "Boot the example system with Secure Boot and open a root shell";
         };
+
         dive =
           let
             pkgs = nixpkgs.legacyPackages.${system};
@@ -92,8 +93,10 @@
         lib.mapAttrs' (name: lib.nameValuePair "package-${name}") self.packages.${system}
         // {
           formatting = (treefmt nixpkgs.legacyPackages.${system}).check self;
-          vm-test = runNixOSTest ./nixos/tests/bootc/basic.nix;
-          vm-test-secure-boot = runNixOSTest ./nixos/tests/bootc/secure-boot.nix;
+
+          vm-test = runNixOSTest ./nixos/tests/bootc/test-basic.nix;
+          vm-test-secure-boot = runNixOSTest ./nixos/tests/bootc/test-secure-boot.nix;
+
           image = self.checks.${system}.vm-test.nodes.machine.system.build.bootcImage;
         }
       );
