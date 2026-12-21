@@ -1,27 +1,104 @@
-{
-  # Install the machine's sealed image on a disk with bootc, and boot it.
-  # NOTE: For fancier filesystems, we might use `install-to-filesystem`.
-  installAndBoot =
+let
+  imageArgs = machineConfig: ''
+    " --source-imgref oci:${machineConfig.system.build.bootcImage}:latest"
+    " --target-imgref localhost/nixos:latest"
+    " --composefs-backend --bootloader systemd --generic-image"
+  '';
+in
+rec {
+  # The passphrase of the encrypted root partition in the LUKS tests.
+  luksPassphrase = "supersecret";
+
+  # Install the sealed image with `bootc install to-disk`, which partitions
+  # the disk itself.
+  installToDisk =
     machineConfig:
+    # Python
+    ''
+      installer.succeed(
+        "bootc install to-disk"
+        ${imageArgs machineConfig}
+        " --filesystem ext4 /dev/vdb >&2",
+      )
+    '';
+
+  # Partition, format and mount the disk at /mnt with the machine's disko
+  # layout, then install the sealed image with `bootc install to-filesystem`.
+  installToFilesystem =
+    machineConfig:
+    # Python
+    ''
+      installer.succeed("${machineConfig.system.build.diskoScript} --yes-wipe-all-disks >&2")
+      installer.succeed(
+        "bootc install to-filesystem"
+        ${imageArgs machineConfig}
+        " /mnt >&2",
+      )
+      installer.succeed("umount -R /mnt")
+    '';
+
+  # Install the machine's sealed image on the installer's disk, and boot it.
+  # `install` is the Python code that installs the image on /dev/vdb.
+  # `passphrase` unlocks an encrypted root partition at every boot.
+  installAndBoot =
+    {
+      install,
+      passphrase ? null,
+    }:
     # Python
     ''
       import os
 
+      passphrase = ${if passphrase == null then "None" else builtins.toJSON passphrase}
+
+      def boot_machine():
+        # With Secure Boot, systemd-boot enrolls the keys and reboots.
+        machine.start(allow_reboot=True)
+        if passphrase is not None:
+          machine.wait_for_console_text("Please enter passphrase for disk")
+          machine.send_console(f"{passphrase}\n")
+        machine.wait_for_unit("multi-user.target")
+        log.info("Machine booted.")
+
       installer.start()
       installer.wait_for_unit("multi-user.target")
-      installer.succeed(
-        "bootc install to-disk"
-        " --source-imgref oci:${machineConfig.system.build.bootcImage}:latest"
-        " --target-imgref localhost/nixos:latest"
-        " --composefs-backend --filesystem ext4 --bootloader systemd"
-        " --generic-image /dev/vdb >&2",
-      )
+      ${install}
       installer.shutdown()
       os.environ["NIX_DISK_IMAGE"] = str(installer.state_dir / "empty0.qcow2")
 
-      # With Secure Boot, systemd-boot enrolls the keys and reboots.
-      machine.start(allow_reboot=True)
-      machine.wait_for_unit("multi-user.target")
+      boot_machine()
+    '';
+
+  # Install the sealed image with `installToFilesystem` on a disk with an
+  # encrypted root partition, and boot it. The machine's disko layout reads
+  # the passphrase from the file in its `passwordFile`.
+  installAndBootEncrypted =
+    machineConfig:
+    installAndBoot {
+      passphrase = luksPassphrase;
+      install =
+        # Python
+        ''
+          installer.succeed("printf %s ${luksPassphrase} > ${machineConfig.disko.devices.disk.main.content.partitions.root.content.passwordFile}")
+          ${installToFilesystem machineConfig}
+        '';
+    };
+
+  # Open a root shell in the machine through the SSH backdoor of the test
+  # driver. The test must set `sshBackdoor.enable = true`.
+  sshShell =
+    { lib, hostPkgs }:
+    # Python
+    ''
+      import subprocess
+
+      serial_stdout_off()
+
+      subprocess.run([
+        "${lib.getExe hostPkgs.openssh_gssapi}", f"vsock-mux/{machine.vsock_host}",
+        "-o", "User=root",
+        "-F", "${hostPkgs.systemd}/lib/systemd/ssh_config.d/20-systemd-ssh-proxy.conf",
+      ])
     '';
 
   subtests =
@@ -66,7 +143,7 @@
         t.assertIn("/state/os/default/var", machine.succeed("findmnt --noheadings --output SOURCE /var"))
         machine.succeed("touch /var/persistent /etc/transient")
         machine.shutdown()
-        machine.wait_for_unit("multi-user.target")
+        boot_machine()
         machine.succeed("test -e /var/persistent")
         machine.fail("test -e /etc/transient")
     '';

@@ -69,6 +69,10 @@ in
       };
     };
 
+    luks.enable = lib.mkEnableOption ''
+      unlocking a LUKS-encrypted root partition in the initrd.
+      systemd-gpt-auto-generator opens it as /dev/mapper/root'';
+
     install.settings = lib.mkOption {
       inherit (common.settingsFormat) type;
       default = { };

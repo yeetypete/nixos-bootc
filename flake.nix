@@ -2,9 +2,15 @@
   description = "Boot NixOS from sealed bootc images";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  inputs.disko.url = "github:nix-community/disko";
+  inputs.disko.inputs.nixpkgs.follows = "nixpkgs";
 
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      disko,
+    }:
     let
       inherit (nixpkgs) lib;
       forAllSystems = lib.genAttrs [
@@ -23,8 +29,11 @@
             priority = -1;
           };
         };
+
     in
     {
+      lib = import ./lib;
+
       nixosModules = {
         bootc = ./nixos/modules/bootc.nix;
         default = self.nixosModules.bootc;
@@ -34,6 +43,16 @@
         modules = [
           self.nixosModules.default
           ./examples/sealed-root.nix
+          { nixpkgs.hostPlatform = "x86_64-linux"; }
+        ];
+      };
+
+      nixosConfigurations.example-luks = lib.nixosSystem {
+        modules = [
+          self.nixosModules.default
+          disko.nixosModules.disko
+          ./examples/sealed-root.nix
+          ./examples/luks-root.nix
           { nixpkgs.hostPlatform = "x86_64-linux"; }
         ];
       };
@@ -49,11 +68,35 @@
       apps = forAllSystems (
         system:
         let
+          pkgs = nixpkgs.legacyPackages.${system};
           vms = {
-            vm = {
+            vm-normal = {
               type = "app";
-              program = lib.getExe self.packages.${system}.start-vm;
-              meta.description = "Start vm 'shell'.";
+              program = lib.getExe (
+                self.lib.start-vm {
+                  inherit pkgs lib;
+                  name = "normal";
+                  test = pkgs.testers.runNixOSTest ./nixos/tests/bootc/test-shell-normal.nix;
+                }
+              );
+              meta.description = "Start vm 'normal'.";
+            };
+
+            vm-luks = {
+              type = "app";
+              program = lib.getExe (
+                self.lib.start-vm {
+                  inherit pkgs lib;
+                  name = "luks";
+                  test = pkgs.testers.runNixOSTest {
+                    imports = [
+                      ./nixos/tests/bootc/test-shell-luks.nix
+                    ];
+                    node.specialArgs.diskoModule = disko.nixosModules.disko;
+                  };
+                }
+              );
+              meta.description = "Start vm 'luks'.";
             };
           };
 
@@ -101,6 +144,10 @@
 
           vm-test = runNixOSTest ./nixos/tests/bootc/test-basic.nix;
           vm-test-secure-boot = runNixOSTest ./nixos/tests/bootc/test-secure-boot.nix;
+          vm-test-luks = runNixOSTest {
+            imports = [ ./nixos/tests/bootc/test-luks.nix ];
+            node.specialArgs.diskoModule = disko.nixosModules.disko;
+          };
 
           image = self.checks.${system}.vm-test.nodes.machine.system.build.bootcImage;
         }
