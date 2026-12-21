@@ -52,7 +52,7 @@
           self.nixosModules.default
           disko.nixosModules.disko
           ./examples/sealed-root.nix
-          ./examples/luks-root.nix
+          ./examples/luks-ext4.nix
           { nixpkgs.hostPlatform = "x86_64-linux"; }
         ];
       };
