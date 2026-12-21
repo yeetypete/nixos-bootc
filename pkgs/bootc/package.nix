@@ -14,17 +14,17 @@
 
 bootc.overrideAttrs (
   finalAttrs: previousAttrs: {
-    version = "1.17.6";
+    version = "1.17.7";
 
     src = fetchFromGitHub {
       owner = "bootc-dev";
       repo = "bootc";
       tag = "v${finalAttrs.version}";
-      hash = "sha256-ZoYJfrXAdesiofJtiRMDHcKZdvOIYAmXXX9O16KOjOA=";
+      hash = "sha256-vsdC7202IjnsWOGLq3zViL5o1eTbqf1lwFFt6rMlM8g=";
     };
     cargoDeps = rustPlatform.fetchCargoVendor {
       inherit (finalAttrs) src;
-      hash = "sha256-VgE2klRE0VfCEryKlHa6Zhu3Bnswa47QMwuN1GmuwgQ=";
+      hash = "sha256-aDwyTz3bHOqlvhyU8DgGqKhl0FfQXJBtEWe4PpKSpao=";
     };
     # nixpkgs' patch for 1.6.0 is already in this version.
     patches = [ ];
