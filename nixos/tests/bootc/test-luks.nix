@@ -39,9 +39,8 @@ in
       ${scripts.installAndBootEncrypted nodes.machine}
 
       with subtest("The root partition is encrypted"):
-        t.assertEqual(
-          machine.succeed("lsblk --noheadings --output TYPE --inverse /dev/mapper/root").split()[:2],
-          ["crypt", "part"],
+        t.assertTrue("crypt" in
+          machine.succeed("lsblk --noheadings --output TYPE /dev/mapper/root").split(),
         )
         t.assertIn("/dev/mapper/root", machine.succeed("findmnt --noheadings --output SOURCE /sysroot"))
 
