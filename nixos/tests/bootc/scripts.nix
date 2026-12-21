@@ -4,8 +4,7 @@ let
     " --target-imgref localhost/nixos:latest"
     " --composefs-backend --bootloader systemd --generic-image"
   '';
-in
-rec {
+
   # The passphrase of the encrypted root partition in the LUKS tests.
   luksPassphrase = "supersecret";
 
@@ -147,4 +146,14 @@ rec {
         machine.succeed("test -e /var/persistent")
         machine.fail("test -e /etc/transient")
     '';
+in
+{
+  inherit
+    installAndBoot
+    installAndBootEncrypted
+    installToDisk
+    installToFilesystem
+    sshShell
+    subtests
+    ;
 }
