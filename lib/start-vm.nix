@@ -21,12 +21,11 @@ pkgs.writeShellScriptBin "start-vm-${name}"
     fi
     mkdir -p "$(dirname "$dir")"
 
-    # The test driver and QEMU create Unix sockets in this directory. A
-    # socket path must be shorter than 108 bytes, so the directory is in
-    # /var/tmp, with a link from the state directory.
-    # Must be absolute: the test driver starts QEMU with the state directory
-    # as cwd.
-    tmp=$(mktemp -d)
+    # The test driver and QEMU create Unix sockets in this directory.
+    # The whole temp directory must be lowercase due to vsock-mux and openssh which
+    # convert it to lowercase (hostname) etc.
+    tmp=$(mktemp -u | tr 'A-Z' 'a-z')
+    mkdir -m 700 "$tmp" || exit 1
     ln -sfn "$tmp" "$dir"
 
     export XDG_RUNTIME_DIR="$tmp"
