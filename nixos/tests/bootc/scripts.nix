@@ -78,7 +78,9 @@ let
       install =
         # Python
         ''
+          log.info("Write passphrase file for Disko install.")
           installer.succeed("printf %s ${luksPassphrase} > ${machineConfig.disko.devices.disk.main.content.partitions.root.content.passwordFile}")
+
           ${installToFilesystem machineConfig}
         '';
     };

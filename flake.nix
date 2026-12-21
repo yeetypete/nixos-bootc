@@ -148,6 +148,10 @@
             imports = [ ./nixos/tests/bootc/test-luks.nix ];
             node.specialArgs.diskoModule = disko.nixosModules.disko;
           };
+          vm-test-luks-btrfs = runNixOSTest {
+            imports = [ ./nixos/tests/bootc/test-luks-btrfs.nix ];
+            node.specialArgs.diskoModule = disko.nixosModules.disko;
+          };
 
           image = self.checks.${system}.vm-test.nodes.machine.system.build.bootcImage;
         }
