@@ -166,6 +166,10 @@ in
     boot.initrd.supportedFilesystems.${cfg.install.settings.install.filesystem.root.type} =
       lib.mkDefault true;
 
+    # Adds systemd-cryptsetup and dm-crypt to the initrd, which
+    # systemd-gpt-auto-generator needs to open an encrypted root partition.
+    boot.initrd.luks.forceLuksSupportInInitrd = lib.mkIf cfg.luks.enable true;
+
     boot.initrd.systemd = {
       root = lib.mkDefault "gpt-auto";
       packages = [ cfg.package.initramfs ];

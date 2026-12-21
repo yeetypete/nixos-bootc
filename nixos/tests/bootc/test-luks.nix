@@ -1,0 +1,50 @@
+# Format the disk with disko, with a LUKS-encrypted root partition, install
+# the sealed image with `bootc install to-filesystem`, and boot it. The
+# passphrase is typed on the serial console at every boot.
+{
+  nodes,
+  ...
+}:
+let
+  scripts = import ./scripts.nix;
+in
+{
+  imports = [ ./node-installer.nix ];
+
+  name = "bootc-luks";
+
+  nodes.machine =
+    { diskoModule, ... }:
+    {
+      imports = [
+        diskoModule
+        ./node-machine.nix
+        ../../../examples/luks-root.nix
+      ];
+
+      disko.devices.disk.main = {
+        # The disk in the installer.
+        device = "/dev/vdb";
+        content.partitions.root.content = {
+          passwordFile = "/run/luks-passphrase";
+          # Faster key derivation for the test.
+          extraFormatArgs = [ "--iter-time=1" ];
+        };
+      };
+    };
+
+  testScript =
+    # Python
+    ''
+      ${scripts.installAndBootEncrypted nodes.machine}
+
+      with subtest("The root partition is encrypted"):
+        t.assertEqual(
+          machine.succeed("lsblk --noheadings --output TYPE --inverse /dev/mapper/root").split()[:2],
+          ["crypt", "part"],
+        )
+        t.assertIn("/dev/mapper/root", machine.succeed("findmnt --noheadings --output SOURCE /sysroot"))
+
+      ${scripts.subtests nodes.machine}
+    '';
+}

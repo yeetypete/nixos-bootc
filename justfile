@@ -20,8 +20,9 @@ clean-all:
 
 # Run the VM.
 [group("nix")]
-vm *args:
+vm name="normal" *args:
     #!/usr/bin/env bash
+    args=("${@:2}")
     # Must be absolute: the test driver starts QEMU
     # with the state directory as cwd.
     export STATE_DIR="$(realpath -m "{{vm_state_dir}}")/vm"

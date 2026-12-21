@@ -42,7 +42,7 @@ in
   testScript =
     # Python
     ''
-      ${scripts.installAndBoot nodes.machine}
+      ${scripts.installAndBoot { install = scripts.installToDisk nodes.machine; }}
 
       with subtest("The system booted with Secure Boot enabled"):
         t.assertIn("Secure Boot: enabled (user)", machine.succeed("bootctl status"))
