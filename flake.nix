@@ -153,7 +153,7 @@
             node.specialArgs.diskoModule = disko.nixosModules.disko;
           };
 
-          image = self.checks.${system}.vm-test.nodes.machine.system.build.bootcImage;
+          image = self.checks.${system}.vm-test-basic.nodes.machine.system.build.bootcImage;
         }
       );
 
