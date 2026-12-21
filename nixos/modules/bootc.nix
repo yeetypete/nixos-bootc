@@ -7,8 +7,7 @@
 
 let
   cfg = config.boot.bootc;
-
-  settingsFormat = pkgs.formats.toml { };
+  common = import ./common.nix { inherit pkgs; };
 
   inherit (config.system.boot.loader) ukiFile;
   systemdBootFile = "systemd-boot${pkgs.stdenv.hostPlatform.efiArch}.efi";
@@ -21,8 +20,8 @@ let
 
   imageSuffix = "${config.system.nixos.label}-${pkgs.stdenv.hostPlatform.system}";
 
-  setupRootConf = settingsFormat.generate "setup-root-conf.toml" cfg.setupRoot.settings;
-  installConf = settingsFormat.generate "bootc-install.toml" cfg.install.settings;
+  setupRootConf = common.settingsFormat.generate "setup-root-conf.toml" cfg.setupRoot.settings;
+  installConf = common.settingsFormat.generate "bootc-install.toml" cfg.install.settings;
 
   sbsign = "${pkgs.buildPackages.systemd}/lib/systemd/systemd-sbsign";
 
@@ -114,11 +113,13 @@ let
   # /var/tmp and a root-owned unpacked image, which the Nix sandbox lacks.
   # `bootc internals cfs` is used instead.
   # --insecure is required as the build directory's filesystem may lack fs-verity.
-  cfs = ''
-    export TERM=dumb
-    cfs() { bootc internals cfs -- --repo $PWD/repo "$@"; }
-    bootc internals cfs -- init --insecure $PWD/repo
-  '';
+  cfs =
+    # Bash
+    ''
+      export TERM=dumb
+      cfs() { bootc internals cfs -- --repo $PWD/repo "$@"; }
+      bootc internals cfs -- init --insecure $PWD/repo
+    '';
 
   bootDir = pkgs.runCommand "nixos-bootc-boot" { } ''
     install -D -m 0644 ${
@@ -127,83 +128,7 @@ let
   '';
 in
 {
-  options.boot.bootc = {
-    enable = lib.mkEnableOption "booting from a sealed bootc image";
-
-    package = lib.mkOption {
-      type = lib.types.package;
-      # Use the image's systemd, so that bootctl finds the signed systemd-boot.
-      default = pkgs.callPackage ../../pkgs/bootc/package.nix {
-        systemd = config.systemd.package;
-        withPre615 = lib.versionOlder config.boot.kernelPackages.kernel.version "6.15";
-      };
-      defaultText = lib.literalMD "bootc, built with `config.systemd.package`";
-      description = "The bootc package used at runtime, in the system and its initrd.";
-    };
-
-    buildPackage = lib.mkOption {
-      type = lib.types.package;
-      default =
-        if pkgs.stdenv.buildPlatform.canExecute pkgs.stdenv.hostPlatform then
-          cfg.package
-        else
-          pkgs.buildPackages.callPackage ../../pkgs/bootc/package.nix { };
-      defaultText = lib.literalMD "`boot.bootc.package` when executable on the build platform, otherwise bootc for the build platform";
-      description = "The bootc package used at build time to compute the image's composefs digest.";
-    };
-
-    secureBoot = {
-      enable = lib.mkEnableOption "Secure Boot signing of the UKI and systemd-boot";
-
-      certificate = lib.mkOption {
-        type = lib.types.path;
-        description = "The db certificate the signatures are verified against.";
-      };
-
-      enrollKeys = lib.mkOption {
-        type = lib.types.nullOr lib.types.path;
-        default = null;
-        description = "A directory of PK, KEK and db .auth files for systemd-boot to enroll.";
-      };
-
-      signatures = {
-        uki = lib.mkOption {
-          type = lib.types.path;
-          description = ''
-            Offline signature of `config.system.build.bootcSignedData.uki`,
-            e.g. from `openssl dgst -sha256 -sign <key>`.
-            See {manpage}`systemd-sbsign(8)`.
-          '';
-        };
-
-        systemd-boot = lib.mkOption {
-          type = lib.types.path;
-          description = ''
-            Offline signature of `config.system.build.bootcSignedData.systemd-boot`.
-            It is part of the image's composefs digest, so sign this before the UKI.
-          '';
-        };
-      };
-    };
-
-    install.settings = lib.mkOption {
-      inherit (settingsFormat) type;
-      default = { };
-      description = ''
-        Configuration for `bootc install`, shipped in the image. Only read when
-        bootc runs from the image. See {manpage}`bootc-install-config(5)`.
-      '';
-    };
-
-    setupRoot.settings = lib.mkOption {
-      inherit (settingsFormat) type;
-      default = { };
-      description = ''
-        Configuration for `bootc-root-setup.service`.
-        See {manpage}`bootc-setup-root-conf(5)`.
-      '';
-    };
-  };
+  imports = [ ./bootc-options.nix ];
 
   config = lib.mkIf cfg.enable {
     boot.loader.grub.enable = lib.mkDefault false;
