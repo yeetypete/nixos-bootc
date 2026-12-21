@@ -142,7 +142,7 @@
         // {
           formatting = (treefmt nixpkgs.legacyPackages.${system}).check self;
 
-          vm-test = runNixOSTest ./nixos/tests/bootc/test-basic.nix;
+          vm-test-basic = runNixOSTest ./nixos/tests/bootc/test-basic.nix;
           vm-test-secure-boot = runNixOSTest ./nixos/tests/bootc/test-secure-boot.nix;
           vm-test-luks = runNixOSTest {
             imports = [ ./nixos/tests/bootc/test-luks.nix ];
