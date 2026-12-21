@@ -15,7 +15,7 @@ pkgs.writeShellScriptBin "start-vm-${name}"
        STATE_DIR=".output/vms/run"
     }
 
-    dir=$(realpath -m "$STATE_DIR/vm-${name}")
+    dir=$(realpath -ms "$STATE_DIR/vm-${name}")
     if [ -L "$dir" ]; then
       rm -rf "$(realpath "$dir")" "$dir"
     fi
