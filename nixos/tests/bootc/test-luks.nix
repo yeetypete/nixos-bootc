@@ -44,6 +44,8 @@ in
         )
         t.assertIn("/dev/mapper/root", machine.succeed("findmnt --noheadings --output SOURCE /sysroot"))
 
+      machine.succeed("mount /dev/vda1 /boot")
+
       ${scripts.subtests nodes.machine}
     '';
 }

@@ -128,7 +128,6 @@ rec {
         booted = bootc_booted()
         t.assertEqual(booted["composefs"]["bootType"].lower(), "uki")
         t.assertEqual(booted["composefs"]["verity"], digest)
-        machine.succeed(f"mount /dev/vda1 /boot")
         machine.succeed(f"test -e /boot/EFI/Linux/bootc/bootc_composefs-{digest}.efi")
 
       with subtest("The deployed image is labelled with its version"):
