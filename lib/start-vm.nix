@@ -1,10 +1,8 @@
 {
-  pkgs,
   lib,
+  pkgs,
   test,
   name ? "shell",
-  # A test that needs arguments, such as `node.specialArgs`, must be passed
-  # here instead of being built from its file name.
 }:
 let
   driverScript = lib.getExe test.driver;
@@ -20,6 +18,7 @@ pkgs.writeShellScriptBin "start-vm-${name}"
     dir=$(realpath -m "$STATE_DIR/vm-${name}")
     if [ -L "$dir" ]; then
       rm -rf "$(realpath "$dir")" "$dir"
+      rm -rf "$dir"
     fi
 
     # The test driver and QEMU create Unix sockets in this directory. A
@@ -27,7 +26,7 @@ pkgs.writeShellScriptBin "start-vm-${name}"
     # /var/tmp, with a link from the state directory.
     # Must be absolute: the test driver starts QEMU with the state directory
     # as cwd.
-    tmp=$(mktemp -d -p /var/tmp "nixos-bootc-${name}.XXXXXX")
+    tmp=$(mktemp -d)
     mkdir -p "$(dirname "$dir")"
     ln -sfn "$tmp" "$dir"
 
