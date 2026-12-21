@@ -19,7 +19,7 @@ in
       imports = [
         diskoModule
         ./node-machine.nix
-        ../../../examples/luks-root.nix
+        ../../../examples/luks-ext4.nix
       ];
 
       disko.devices.disk.main = {
