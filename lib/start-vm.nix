@@ -18,8 +18,8 @@ pkgs.writeShellScriptBin "start-vm-${name}"
     dir=$(realpath -m "$STATE_DIR/vm-${name}")
     if [ -L "$dir" ]; then
       rm -rf "$(realpath "$dir")" "$dir"
-      rm -rf "$dir"
     fi
+    mkdir -p "$(dirname "$dir")"
 
     # The test driver and QEMU create Unix sockets in this directory. A
     # socket path must be shorter than 108 bytes, so the directory is in
@@ -27,7 +27,6 @@ pkgs.writeShellScriptBin "start-vm-${name}"
     # Must be absolute: the test driver starts QEMU with the state directory
     # as cwd.
     tmp=$(mktemp -d)
-    mkdir -p "$(dirname "$dir")"
     ln -sfn "$tmp" "$dir"
 
     export XDG_RUNTIME_DIR="$tmp"
