@@ -63,14 +63,15 @@ in
       with subtest("The swap file is active"):
         t.assertIn("/swap/swapfile", machine.succeed("swapon --show=NAME --noheadings").split())
 
-      machine.succeed("touch /home/persistent /persist/persistent")
-
       machine.succeed("mount /dev/vda1 /boot")
 
       # Reboots the machine.
       ${scripts.subtests nodes.machine}
 
       with subtest("/home and /persist are persistent"):
+        machine.succeed("touch /home/persistent /persist/persistent")
+        machine.shutdown()
+        boot_machine()
         machine.succeed("test -e /home/persistent")
         machine.succeed("test -e /persist/persistent")
     '';
