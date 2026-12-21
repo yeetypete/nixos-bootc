@@ -41,7 +41,9 @@
             type = "luks";
             # systemd-gpt-auto-generator opens the partition with this name.
             name = "root";
-            # Without passwordFile, disko asks for the passphrase.
+            # disko reads the passphrase from this file. Create it before you
+            # run disko, and delete it after the install.
+            passwordFile = lib.mkDefault "/tmp/luks-passphrase";
             content = {
               type = "filesystem";
               format = "ext4";

@@ -26,7 +26,6 @@ in
         # The disk in the installer.
         device = "/dev/vdb";
         content.partitions.root.content = {
-          passwordFile = "/run/luks-passphrase";
           # Faster key derivation for the test.
           extraFormatArgs = [ "--iter-time=1" ];
         };
