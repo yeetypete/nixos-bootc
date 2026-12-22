@@ -258,6 +258,13 @@ can persist such paths from a directory in `/var`.
 
 ## Development
 
+```bash
+direnv allow && direnv reload
+just --list
+```
+
+or
+
 ```sh
 nix fmt          # format
 nix flake check  # build and run VM tests

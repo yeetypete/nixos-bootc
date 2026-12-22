@@ -31,7 +31,7 @@ in
   testScript =
     # Python
     ''
-      ${scripts.installAndBoot nodes.machine}
+      ${scripts.installAndBoot { install = scripts.installToDisk nodes.machine; }}
 
       ${scripts.subtests nodes.machine}
 
