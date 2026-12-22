@@ -63,6 +63,7 @@
           };
 
           vms = {
+            vm-basic = mkVm "basic";
             vm-secure-boot = mkVm "secure-boot";
             vm-luks-ext4 = mkVm "luks-ext4";
             vm-luks-btrfs = mkVm "luks-btrfs";
