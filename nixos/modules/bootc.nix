@@ -72,6 +72,7 @@ let
     compressor = "none";
     maxLayers = unsealedLayers;
     config = imageConfig;
+    includeNixDB = true;
     # Directories and files bootc, bootctl expect in the image at fixed paths.
     extraCommands = ''
       mkdir -p usr/lib/composefs usr/lib/bootc/install boot sysroot etc var tmp dev proc sys run
