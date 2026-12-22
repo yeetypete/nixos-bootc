@@ -136,6 +136,7 @@ in
       default = pkgs.callPackage ../../pkgs/bootc/package.nix {
         systemd = config.systemd.package;
         withPre615 = lib.versionOlder config.boot.kernelPackages.kernel.version "6.15";
+        withPre612 = lib.versionOlder config.boot.kernelPackages.kernel.version "6.12";
       };
       defaultText = lib.literalMD "bootc, built with `config.systemd.package`";
       description = "The bootc package used at runtime, in the system and its initrd.";

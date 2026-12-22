@@ -10,6 +10,9 @@
   systemd,
   util-linux,
   withPre615 ? true,
+  # Kernels before 6.12 cannot mount an erofs image from a file, so
+  # bootc-initramfs-setup attaches the image to a loop device.
+  withPre612 ? false,
 }:
 
 bootc.overrideAttrs (
@@ -30,7 +33,13 @@ bootc.overrideAttrs (
     patches = [ ];
 
     cargoBuildNoDefaultFeatures = true;
-    cargoBuildFeatures = [ "install-to-disk" ] ++ lib.optional withPre615 "pre-6.15";
+    cargoBuildFeatures = [
+      "install-to-disk"
+    ]
+    ++ lib.optional withPre615 "pre-6.15"
+    # composefs' `rhel9` feature: mount the erofs image through a loop device
+    # (/dev/loop-control), and use the pre-6.15 mount code.
+    ++ lib.optional withPre612 "bootc-initramfs-setup/rhel9";
     cargoBuildFlags = previousAttrs.cargoBuildFlags ++ [
       "-p"
       "bootc-initramfs-setup"
