@@ -26,6 +26,6 @@ vm name="normal" *args:
     # Must be absolute: the test driver starts QEMU
     # with the state directory as cwd.
     export STATE_DIR="$(realpath -m "{{vm_state_dir}}")"
-    nix run "{{flake_dir}}#vm-{{name}}" -- "$@"
+    nix run "{{flake_dir}}#vm-{{name}}" -- "${args[@]}"
 
 
