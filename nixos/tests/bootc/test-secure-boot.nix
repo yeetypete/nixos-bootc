@@ -8,7 +8,8 @@
   ...
 }:
 let
-  keys = hostPkgs.callPackage ./secure-boot-keys.nix { };
+  # Throwaway Secure Boot keys for tests, made with `generate-secure-boot-keys`.
+  keys = ./secure-boot-keys;
 
   # Placeholder for an external signer.
   sign =
