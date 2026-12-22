@@ -1,13 +1,12 @@
 # Install the system's sealed image with bootc, boot the disk, then switch to
 # an update and roll back.
 {
+  config,
   lib,
   nodes,
+  testLib,
   ...
 }:
-let
-  scripts = import ./scripts.nix;
-in
 {
   imports = [ ./node-installer.nix ];
 
@@ -31,9 +30,11 @@ in
   testScript =
     # Python
     ''
-      ${scripts.installAndBoot { install = scripts.installToDisk nodes.machine; }}
+      ${testLib.scripts.installAndBoot { install = testLib.scripts.installToDisk nodes.machine; }}
 
-      ${scripts.subtests nodes.machine}
+      ${config.breakpointHook}
+
+      ${testLib.scripts.subtests nodes.machine}
 
       def booted_image() -> tuple[str, str]:
         version = machine.succeed(". /etc/os-release && echo $IMAGE_VERSION").strip()

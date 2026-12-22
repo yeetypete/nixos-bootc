@@ -1,3 +1,6 @@
 {
-  start-vm = import ./start-vm.nix;
+  vm = import ./vm;
+  tests = import ./tests;
+  dive = import ./dive;
+  format = import ./format;
 }
