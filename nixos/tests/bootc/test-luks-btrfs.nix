@@ -2,22 +2,22 @@
 # install the sealed image with `bootc install to-filesystem`, and boot it. The
 # passphrase is typed on the serial console at every boot.
 {
+  config,
   nodes,
+  testLib,
+  inputs,
   ...
 }:
-let
-  scripts = import ./scripts.nix;
-in
 {
   imports = [ ./node-installer.nix ];
 
   name = "bootc-luks-btrfs";
 
   nodes.machine =
-    { lib, diskoModule, ... }:
+    { lib, ... }:
     {
       imports = [
-        diskoModule
+        inputs.disko.nixosModules.disko
         ./node-machine.nix
         ../../../examples/luks-btrfs.nix
       ];
@@ -39,7 +39,9 @@ in
   testScript =
     # Python
     ''
-      ${scripts.installAndBootEncrypted nodes.machine}
+      ${testLib.scripts.installAndBootEncrypted nodes.machine}
+
+      ${config.breakpointHook}
 
       with subtest("The root partition is encrypted"):
         t.assertTrue("crypt" in
@@ -66,7 +68,7 @@ in
       machine.succeed("mount /dev/vda1 /boot")
 
       # Reboots the machine.
-      ${scripts.subtests nodes.machine}
+      ${testLib.scripts.subtests nodes.machine}
 
       with subtest("/home and /persist are persistent"):
         machine.succeed("touch /home/persistent /persist/persistent")
