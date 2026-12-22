@@ -47,5 +47,5 @@ jobs:
           else
             # The VM test needs KVM.
             nix flake check --no-build
-            nix build --print-build-logs ".#checks.$(nix config show system).image"
+            nix build --print-build-logs ".#checks.$(nix config show system).image-basic"
           fi

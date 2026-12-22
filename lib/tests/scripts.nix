@@ -28,6 +28,7 @@ let
     # Python
     ''
       installer.succeed("${machineConfig.system.build.diskoScript} --yes-wipe-all-disks >&2")
+
       installer.succeed(
         "bootc install to-filesystem"
         ${imageArgs machineConfig}
