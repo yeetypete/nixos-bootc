@@ -39,7 +39,7 @@ bootc.overrideAttrs (
     ++ lib.optional withPre615 "pre-6.15"
     # composefs' `rhel9` feature: mount the erofs image through a loop device
     # (/dev/loop-control), and use the pre-6.15 mount code.
-    ++ lib.optional withPre612 "bootc-initramfs-setup/rhel9";
+    ++ lib.optional withPre612 "rhel9";
     cargoBuildFlags = previousAttrs.cargoBuildFlags ++ [
       "-p"
       "bootc-initramfs-setup"
