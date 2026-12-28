@@ -72,27 +72,40 @@ let
     maxLayers = unsealedLayers;
     config = imageConfig;
     includeNixDB = true;
+
+    contents = [
+      config.system.build.toplevel
+    ];
+
     # Directories and files bootc, bootctl expect in the image at fixed paths.
-    extraCommands = ''
-      mkdir -p usr/lib/composefs usr/lib/bootc/install boot sysroot etc var tmp dev proc sys run
-      chmod 1777 tmp
-      # bootctl --root and bootc read these from the image.
-      cp ${config.environment.etc."os-release".source} usr/lib/os-release
-      cp ${setupRootConf} usr/lib/composefs/setup-root-conf.toml
-      cp ${installConf} usr/lib/bootc/install/00-nixos.toml
-    ''
-    # bootctl install --root prefers systemd-boot*.efi.signed if placed next to the
-    # unsigned binary.
-    + lib.optionalString cfg.secureBoot.enable ''
-      dir=.${dirOf bootFiles.systemd-boot}
-      mkdir -p $dir
-      cp ${signed "systemd-boot"} $dir/${systemdBootFile}.signed
-      chmod -R a-w .${config.systemd.package}
-    ''
-    + lib.optionalString (cfg.secureBoot.enable && cfg.secureBoot.enrollKeys != null) ''
-      mkdir -p usr/lib/bootc/install/secureboot-keys
-      cp -r ${cfg.secureBoot.enrollKeys} usr/lib/bootc/install/secureboot-keys/auto
-    '';
+    extraCommands =
+      # Bash
+      ''
+        mkdir -p usr/lib/composefs usr/lib/bootc/install boot sysroot etc var tmp dev proc sys run
+        chmod 1777 tmp
+        # bootctl --root and bootc read these from the image.
+        cp ${config.environment.etc."os-release".source} usr/lib/os-release
+        cp ${setupRootConf} usr/lib/composefs/setup-root-conf.toml
+        cp ${installConf} usr/lib/bootc/install/00-nixos.toml
+      ''
+      # bootctl install --root prefers systemd-boot*.efi.signed placed next to the
+      # unsigned binary.
+      +
+        lib.optionalString cfg.secureBoot.enable
+          # Bash
+          ''
+            dir=.${dirOf bootFiles.systemd-boot}
+            mkdir -p $dir
+            cp ${signed "systemd-boot"} $dir/${systemdBootFile}.signed
+            chmod -R a-w .${config.systemd.package}
+          ''
+      +
+        lib.optionalString (cfg.secureBoot.enable && cfg.secureBoot.enrollKeys != null)
+          # Bash
+          ''
+            mkdir -p usr/lib/bootc/install/secureboot-keys
+            cp -r ${cfg.secureBoot.enrollKeys} usr/lib/bootc/install/secureboot-keys/auto
+          '';
   };
 
   # Excluding store paths the UKI references keeps the digest unchanged.
