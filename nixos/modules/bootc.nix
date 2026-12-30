@@ -234,7 +234,8 @@ in
     boot.initrd.availableKernelModules = [
       "erofs"
       "overlay"
-    ];
+    ]
+    ++ (lib.optionals (lib.versionOlder config.boot.kernelPackages.kernel.version "6.12") "loop");
 
     system.requiredKernelConfig = [ (config.lib.kernelConfig.isEnabled "EROFS_FS") ];
 
