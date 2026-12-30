@@ -73,8 +73,14 @@ let
     config = imageConfig;
     includeNixDB = true;
 
+    # This will register the full `topLevel` derivation into the Nix DB without
+    # symlinking other directories into root of the image.
+    # NOTE: A `contents = [ topLevel ]` would symlink /etc etc which we do not want.
     contents = [
-      config.system.build.toplevel
+      (pkgs.runCommand "nixos-system-gcroot" { } ''
+        mkdir -p $out/nix/var/nix/gcroots
+        ln -s ${config.system.build.toplevel} $out/nix/var/nix/gcroots/nixos-system
+      '')
     ];
 
     # Directories and files bootc, bootctl expect in the image at fixed paths.
