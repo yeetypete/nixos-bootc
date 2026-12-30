@@ -11,7 +11,7 @@ in
 {
   imports = [ ./node-installer.nix ];
 
-  name = "bootc-with-nix";
+  name = "nix";
 
   nodes.machine = {
     imports = [ ./node-machine.nix ];
