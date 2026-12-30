@@ -77,7 +77,7 @@ let
     # If Nix is enabled, register the full `topLevel` derivation into the Nix DB without
     # symlinking other directories into root of the image.
     # NOTE: A `contents = [ topLevel ]` would symlink `/etc` which we do not want.
-    contents = lib.mkIf (config.nix.enable) [
+    contents = lib.optionals (config.nix.enable) [
       (pkgs.runCommand "nixos-system-gcroot" { } ''
         mkdir -p $out/nix/var/nix/gcroots
         ln -s ${config.system.build.toplevel} $out/nix/var/nix/gcroots/nixos-system

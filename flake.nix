@@ -100,6 +100,7 @@
           formatting = (treefmt nixpkgs.legacyPackages.${system}).check self;
 
           vm-test = runNixOSTest ./nixos/tests/bootc/test-basic.nix;
+          vm-test-with-nix = runNixOSTest ./nixos/tests/bootc/test-basic-with-nix.nix;
           vm-test-secure-boot = runNixOSTest ./nixos/tests/bootc/test-secure-boot.nix;
 
           image = self.checks.${system}.vm-test.nodes.machine.system.build.bootcImage;
