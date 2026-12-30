@@ -1,14 +1,15 @@
 # Boot the sealed image with Secure Boot enforced. Secure Boot keys
 # are enrolled by systemd-boot on first boot.
 {
+  config,
   nodes,
   hostPkgs,
+  testLib,
   ...
 }:
 let
-  scripts = import ./scripts.nix;
-
-  keys = hostPkgs.callPackage ./secure-boot-keys.nix { };
+  # Throwaway Secure Boot keys for tests, made with `generate-secure-boot-keys`.
+  keys = ./secure-boot-keys;
 
   # Placeholder for an external signer.
   sign =
@@ -42,11 +43,13 @@ in
   testScript =
     # Python
     ''
-      ${scripts.installAndBoot { install = scripts.installToDisk nodes.machine; }}
+      ${testLib.scripts.installAndBoot { install = testLib.scripts.installToDisk nodes.machine; }}
+
+      ${config.breakpointHook}
 
       with subtest("The system booted with Secure Boot enabled"):
         t.assertIn("Secure Boot: enabled (user)", machine.succeed("bootctl status"))
 
-      ${scripts.subtests nodes.machine}
+      ${testLib.scripts.subtests nodes.machine}
     '';
 }

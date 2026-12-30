@@ -1,12 +1,12 @@
 {
-  description = "Boot NixOS from sealed bootc images";
+  description = "Boot NixOS from sealed bootc images.";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   inputs.disko.url = "github:nix-community/disko";
   inputs.disko.inputs.nixpkgs.follows = "nixpkgs";
 
   outputs =
-    {
+    inputs@{
       self,
       nixpkgs,
       disko,
@@ -18,43 +18,108 @@
         "aarch64-linux"
       ];
 
-      treefmt =
-        pkgs:
-        pkgs.nixfmt-tree.override {
-          settings.formatter.nixf-diagnose = {
-            command = lib.getExe pkgs.nixf-diagnose;
-            options = [ "--auto-fix" ];
-            includes = [ "*.nix" ];
-            # Ensure nixfmt cleans up after nixf-diagnose.
-            priority = -1;
+      bootcLib = import ./lib;
+      testLib = bootcLib.tests;
+
+      # The VM tests, the VM apps, the images of the VM tests and the dive apps
+      # for these images of one system.
+      mkRepo =
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+
+          mkTest =
+            modules:
+            testLib.mkNixOSTest {
+              inherit
+                pkgs
+                testLib
+                inputs
+                modules
+                ;
+            };
+
+          # Make an app that starts the VM of the test `test-<name>.nix` with
+          # a root shell at the breakpoint.
+          mkVm = name: {
+            type = "app";
+            program = lib.getExe (
+              bootcLib.vm.mkStart {
+                inherit pkgs lib name;
+                test = testLib.mkNixOSTestDebug {
+                  inherit pkgs testLib inputs;
+                  modules = [ ./nixos/tests/bootc/test-${name}.nix ];
+                };
+              }
+            );
+            meta.description = "Start vm '${name}'.";
           };
+
+          tests = {
+            vm-test-basic = mkTest [ ./nixos/tests/bootc/test-basic.nix ];
+            vm-test-secure-boot = mkTest [ ./nixos/tests/bootc/test-secure-boot.nix ];
+            vm-test-luks-ext4 = mkTest [ ./nixos/tests/bootc/test-luks-ext4.nix ];
+            vm-test-luks-btrfs = mkTest [ ./nixos/tests/bootc/test-luks-btrfs.nix ];
+          };
+
+          vms = {
+            vm-basic = mkVm "basic";
+            vm-secure-boot = mkVm "secure-boot";
+            vm-luks-ext4 = mkVm "luks-ext4";
+            vm-luks-btrfs = mkVm "luks-btrfs";
+          };
+
+          images = lib.concatMapAttrs (testName: test: {
+            "image-${lib.removePrefix "vm-test-" testName}" = test.nodes.machine.system.build.bootcImage;
+          }) tests;
+
+          dives = lib.concatMapAttrs (
+            imageName: image:
+            let
+              name = "dive-${lib.removePrefix "image-" imageName}";
+            in
+            {
+              ${name} = bootcLib.dive.mkDiveApp {
+                inherit name image pkgs;
+                description = "Inspect the image '${imageName}' with dive.";
+              };
+            }
+          ) images;
+        in
+        {
+          inherit
+            tests
+            vms
+            images
+            dives
+            ;
         };
 
-    in
-    {
-      lib = import ./lib;
+      repo = forAllSystems mkRepo;
 
       nixosModules = {
         bootc = ./nixos/modules/bootc.nix;
-        default = self.nixosModules.bootc;
+        default = nixosModules.bootc;
       };
 
-      nixosConfigurations.example = lib.nixosSystem {
-        modules = [
-          self.nixosModules.default
-          ./examples/sealed-root.nix
-          { nixpkgs.hostPlatform = "x86_64-linux"; }
-        ];
-      };
+      nixosConfigurations = {
+        example = lib.nixosSystem {
+          modules = [
+            nixosModules.default
+            ./examples/sealed-root.nix
+            { nixpkgs.hostPlatform = "x86_64-linux"; }
+          ];
+        };
 
-      nixosConfigurations.example-luks = lib.nixosSystem {
-        modules = [
-          self.nixosModules.default
-          disko.nixosModules.disko
-          ./examples/sealed-root.nix
-          ./examples/luks-ext4.nix
-          { nixpkgs.hostPlatform = "x86_64-linux"; }
-        ];
+        example-luks = lib.nixosSystem {
+          modules = [
+            nixosModules.default
+            disko.nixosModules.disko
+            ./examples/sealed-root.nix
+            ./examples/luks-ext4.nix
+            { nixpkgs.hostPlatform = "x86_64-linux"; }
+          ];
+        };
       };
 
       packages = forAllSystems (
@@ -65,96 +130,24 @@
         }
       );
 
-      apps = forAllSystems (
+      apps = forAllSystems (system: repo.${system}.vms // repo.${system}.dives);
+
+      formatter = forAllSystems (
         system:
-        let
+        bootcLib.format.treefmt {
           pkgs = nixpkgs.legacyPackages.${system};
-          vms = {
-            vm-normal = {
-              type = "app";
-              program = lib.getExe (
-                self.lib.start-vm {
-                  inherit pkgs lib;
-                  name = "normal";
-                  test = pkgs.testers.runNixOSTest ./nixos/tests/bootc/test-shell-normal.nix;
-                }
-              );
-              meta.description = "Start vm 'normal'.";
-            };
-
-            vm-luks = {
-              type = "app";
-              program = lib.getExe (
-                self.lib.start-vm {
-                  inherit pkgs lib;
-                  name = "luks";
-                  test = pkgs.testers.runNixOSTest {
-                    imports = [
-                      ./nixos/tests/bootc/test-shell-luks.nix
-                    ];
-                    node.specialArgs.diskoModule = disko.nixosModules.disko;
-                  };
-                }
-              );
-              meta.description = "Start vm 'luks'.";
-            };
-          };
-
-          dive =
-            let
-              pkgs = nixpkgs.legacyPackages.${system};
-              image = self.checks.${system}.image;
-              # Dive cannot read an OCI image layout, only a Docker archive.
-              archive =
-                pkgs.runCommand "${image.name}-docker-archive.tar"
-                  {
-                    nativeBuildInputs = [ pkgs.skopeo ];
-                  }
-                  ''
-                    HOME=$TMPDIR skopeo --insecure-policy --tmpdir $TMPDIR copy \
-                      oci:${image}:latest docker-archive:$out:nixos:latest
-                  '';
-              runDive = pkgs.writeShellApplication {
-                name = "dive-image";
-                runtimeInputs = [ pkgs.dive ];
-                text = ''exec dive --source docker-archive ${archive} "$@"'';
-              };
-            in
-            {
-              dive = {
-                type = "app";
-                program = lib.getExe runDive;
-                meta.description = "Inspect the example composefs image with dive";
-              };
-            };
-        in
-        vms // dive
+          inherit lib;
+        }
       );
-
-      formatter = forAllSystems (system: treefmt nixpkgs.legacyPackages.${system});
 
       checks = forAllSystems (
         system:
-        let
-          inherit (nixpkgs.legacyPackages.${system}.testers) runNixOSTest;
-        in
-        lib.mapAttrs' (name: lib.nameValuePair "package-${name}") self.packages.${system}
-        // {
-          formatting = (treefmt nixpkgs.legacyPackages.${system}).check self;
-
-          vm-test-basic = runNixOSTest ./nixos/tests/bootc/test-basic.nix;
-          vm-test-secure-boot = runNixOSTest ./nixos/tests/bootc/test-secure-boot.nix;
-          vm-test-luks = runNixOSTest {
-            imports = [ ./nixos/tests/bootc/test-luks.nix ];
-            node.specialArgs.diskoModule = disko.nixosModules.disko;
-          };
-          vm-test-luks-btrfs = runNixOSTest {
-            imports = [ ./nixos/tests/bootc/test-luks-btrfs.nix ];
-            node.specialArgs.diskoModule = disko.nixosModules.disko;
-          };
-
-          image = self.checks.${system}.vm-test-basic.nodes.machine.system.build.bootcImage;
+        {
+          formatting = self.formatter.${system}.check self;
         }
+        // repo.${system}.tests
+        // repo.${system}.images
+        // lib.concatMapAttrs (name: pkg: { "package-${name}" = pkg; }) packages.${system}
       );
 
       devShells = forAllSystems (
@@ -168,5 +161,18 @@
           };
         }
       );
+    in
+    {
+      lib = bootcLib;
+      inherit
+        repo
+        nixosModules
+        nixosConfigurations
+        packages
+        apps
+        formatter
+        checks
+        devShells
+        ;
     };
 }

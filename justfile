@@ -20,7 +20,7 @@ clean-all:
 
 # Run the VM.
 [group("nix")]
-vm name="normal" *args:
+vm name="secure-boot" *args:
     #!/usr/bin/env bash
     args=("${@:2}")
     # Must be absolute: the test driver starts QEMU
