@@ -19,7 +19,7 @@ writeShellScriptBin "start-vm-${testName}"
     }
 
     dir=$(realpath -m "$STATE_DIR/${testName}")
-    mkdir -p "$dir"
+    install -d -m 700 "$dir"
 
     export XDG_RUNTIME_DIR="$dir"
     ${driverScript} "$@"
