@@ -258,11 +258,18 @@ can persist such paths from a directory in `/var`.
 
 ## Development
 
+```bash
+direnv allow && direnv reload
+just --list
+```
+
+or
+
 ```sh
 nix fmt          # format
 nix flake check  # build and run VM tests
-nix run .#vm     # boot the Secure Boot VM and open a root shell
-nix run .#dive   # inspect the example image's layers with dive
+nix run .#vm-secure-boot  # boot the Secure Boot VM and open a root shell
+nix run .#dive-basic  # inspect the layers of the image of the 'basic' test with dive
 ```
 
 ## License
