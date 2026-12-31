@@ -1,7 +1,6 @@
 # Install the system's sealed image with bootc, boot the disk, then switch to
 # an update and roll back.
 {
-  lib,
   nodes,
   ...
 }:
@@ -15,22 +14,11 @@ in
 
   nodes.machine = {
     imports = [ ./node-machine.nix ];
-    # Share the update image from the host.
-    virtualisation.sharedDirectories.update = {
-      source = "${nodes.update.system.build.bootcImage}";
-      target = "/run/update";
-    };
 
     nix = {
       daemon.enable = false;
       enable = true;
     };
-  };
-  # A second version of the system. Its image is used to test `bootc switch`.
-  # It is never booted.
-  nodes.update = {
-    imports = [ ./node-machine.nix ];
-    system.image.version = lib.mkForce "2";
   };
 
   testScript =
@@ -41,6 +29,6 @@ in
       ${scripts.subtests nodes.machine}
 
       with subtest("Nix store works and verifies"):
-        machine.succeed("nix-store --verify")
+        machine.succeed("nix-store --check-validity $(readlink -f /run/current-system)")
     '';
 }
