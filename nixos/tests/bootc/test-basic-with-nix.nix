@@ -2,11 +2,9 @@
 # an update and roll back.
 {
   nodes,
+  testLib,
   ...
 }:
-let
-  scripts = import ./scripts.nix;
-in
 {
   imports = [ ./node-installer.nix ];
 
@@ -24,9 +22,9 @@ in
   testScript =
     # Python
     ''
-      ${scripts.installAndBoot nodes.machine}
+      ${testLib.scripts.installAndBoot nodes.machine}
 
-      ${scripts.subtests nodes.machine}
+      ${testLib.scripts.subtests nodes.machine}
 
       with subtest("Nix store works and verifies"):
         machine.succeed("nix-store --check-validity $(readlink -f /run/current-system)")
