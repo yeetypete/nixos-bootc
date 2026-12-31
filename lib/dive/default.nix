@@ -15,7 +15,7 @@ let
           }
           ''
             HOME=$TMPDIR skopeo --insecure-policy --tmpdir $TMPDIR copy \
-              oci:${image}:latest docker-archive:$out:nixos:latest
+              oci:${image} docker-archive:$out
           '';
     in
     pkgs.writeShellApplication {

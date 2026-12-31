@@ -232,7 +232,7 @@ in
 
           # Adding the UKI must not change the image's digest.
           ${cfs}
-          cfs oci pull oci:$out:latest nixos
+          cfs oci pull oci:$out nixos
           [ "$(cfs --erofs-version 1 oci compute-id --bootable nixos)" = "$(< ${config.system.build.composefsDigest})" ]
         '';
   };

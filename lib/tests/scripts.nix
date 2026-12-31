@@ -1,6 +1,6 @@
 let
   imageArgs = machineConfig: ''
-    " --source-imgref oci:${machineConfig.system.build.bootcImage}:latest"
+    " --source-imgref oci:${machineConfig.system.build.bootcImage}"
     " --target-imgref localhost/nixos:latest"
     " --composefs-backend --bootloader systemd --generic-image"
   '';
