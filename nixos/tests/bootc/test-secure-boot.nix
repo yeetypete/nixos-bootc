@@ -21,7 +21,7 @@ in
 {
   imports = [ ./node-installer.nix ];
 
-  name = "bootc-secure-boot";
+  name = "secure-boot";
 
   nodes.machine =
     { config, ... }:
